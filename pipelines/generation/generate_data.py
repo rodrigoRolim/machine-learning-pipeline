@@ -48,3 +48,17 @@ def generate_customers():
         })
 
     return pd.DataFrame(customers)
+
+def generate_producst():
+    products = []
+
+    for _ in range(NUM_PRODUCTS):
+        products.append({
+            "product_id": str(uuid.uuid4()),
+            "name": fake.word().capitalize(),
+            "category": random.choice(PRODUCT_CATEGORIES),
+            "price": round(random.uniform(10, 2000), 2)
+        })
+
+    return pd.DataFrame(products)
+
