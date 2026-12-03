@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: sales_ml_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sales_platform
+      POSTGRES_USER: sales_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports: # map the container's port 5432 to the host's port 5433
+      - "5433:5432" # host:container
+    volumes: # persistent storage for container data
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck: # check to ensure the database is ready before starting dependent services
+      test: ["CMD-SHELL", "pg_isready -U sales_user -d sales_platform"] # check if the database is ready
+      interval: 5s # check every 5 seconds
+      timeout: 5s # wait 5 seconds for a response
+      retries: 5 # retry 5 times before considering the container unhealthy
+
+volumes:
+  postgres_data:
