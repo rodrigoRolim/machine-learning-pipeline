@@ -49,7 +49,7 @@ def generate_customers():
 
     return pd.DataFrame(customers)
 
-def generate_producst():
+def generate_products():
     products = []
 
     for _ in range(NUM_PRODUCTS):
@@ -62,3 +62,34 @@ def generate_producst():
 
     return pd.DataFrame(products)
 
+def generate_transactions(customers, products):
+    transactions = []
+
+    for _ in range(NUM_TRANSACTIONS):
+        customer = customers.sample(1).iloc[0] # Randomly select a customer
+        product = products.sample(1).iloc[0] # Randomly select a product
+
+        amount = round(
+            float(product["price"]) * random.uniform(0.8, 1.2), # Add some variability to the price
+            2,
+        )
+
+        # synthetic fraud signal for learning purposes.
+        suspicious = (
+            amount > 1500 and random.random() < 0.12
+        )
+
+        transactions.append({
+            "transaction_id": str(uuid.uuid4()),
+            "customer_id": customer["customer_id"],
+            "product_id": product["product_id"],
+            "amount": amount,
+            "payment_method": random.choice(PAYMENT_METHODS),
+            "country": customer["country"],
+            "transaction_timestamp": (
+                datetime.now(timezone.utc) - timedelta(days=random.randint(0, 365))
+            ),
+            "is_fraud": int(suspicious)
+        })
+
+        return pd.DataFrame(transactions)
