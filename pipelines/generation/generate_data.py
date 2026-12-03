@@ -66,8 +66,8 @@ def generate_transactions(customers, products):
     transactions = []
 
     for _ in range(NUM_TRANSACTIONS):
-        customer = customers.sample(1).iloc[0] # Randomly select a customer
-        product = products.sample(1).iloc[0] # Randomly select a product
+        customer = customers.sample(1).iloc[0] # Randomly select a customer by integer position
+        product = products.sample(1).iloc[0] # Randomly select a product by integer position
 
         amount = round(
             float(product["price"]) * random.uniform(0.8, 1.2), # Add some variability to the price
@@ -92,4 +92,42 @@ def generate_transactions(customers, products):
             "is_fraud": int(suspicious)
         })
 
-        return pd.DataFrame(transactions)
+    return pd.DataFrame(transactions)
+
+def main():
+    print("Generating synthetic data...")
+
+    print("Generating customers...")
+    customers = generate_customers()
+
+    print("Generating products...")
+    products = generate_products()
+
+    print("Generating transactions...")
+    transactions = generate_transactions(customers, products)
+
+    output_dir = "data/raw"
+
+    customers.to_csv(
+        f"{output_dir}/customers.csv",
+        index=False,
+    )
+
+    products.to_csv(
+        f"{output_dir}/products.csv",
+        index=False,
+    )
+
+    transactions.to_csv(
+        f"{output_dir}/transactions.csv",
+        index=False,
+    )
+
+    print("\nDataset generation completed. Files saved in 'data/raw' directory.")
+    print("Customers:", len(customers))
+    print("Products:", len(products))
+    print("Transactions:", len(transactions))
+    print("Fraude rate:", f"{transactions['is_fraud'].mean() * 100:.2f}%")
+
+if __name__ == "__main__":
+    main()
