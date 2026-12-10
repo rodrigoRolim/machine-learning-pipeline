@@ -1,3 +1,47 @@
+# Custom extension field. It is ignored because it starts with x-. Create an anchor named airflow-common (shared configurations) = Reusable configuration template
+x-airflow-common: &airflow-common
+  build:
+    context: . # root
+    dockerfile: infrastructure/airflow/Dockerfile # Dockerfile location
+
+  # Environment variables. The double undescore is an AirFlow convention for mapping env variables to configuration sections
+  environment:
+    # Executor: how tasks are executed.
+    # LocalExecutor -> Executes tasks in parallel on the same machine
+    # SequentialExecutor -> Executes tasks sequentially
+    # CeleryExecutor -> Distributes tasks across workers
+    # KubernetesExecutor -> Create Kubernetes pods to execute tasks
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    # Database connection address: tipo de banco+driver://username:password@hostname:port/database_name
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: >-
+      postgresql+psycopg2://sales_user:${POSTGRES_PASSWORD}@db:5432/airflow
+    # Prevents Airflow from loading example DAGs.
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    # New DAGs are created in a paused state.
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    # Defines a secret key used by the Airflow webserver for security-related operations, including session handling.
+    AIRFLOW__WEBSERVER__SECRET_KEY: "local-development-secret"
+
+    DATABASE_URL: >-
+      postgresql+psycopg2://sales_user:${POSTGRES_PASSWORD}@db:5432/sales_platform
+
+    AIRFLOW_UID: "${AIRFLOW_UID:-50000}"
+
+  # Externo:Interno -> a persistent stogare container data
+  # connect directories from your computer to directories inside the container.
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - .:/opt/airflow/project
+
+  # UserUID:Group
+  # Defines the Linux user and group used to run the container process.
+  user: "${AIRFLOW_UID:-50000}:0"
+
+  depends_on:
+    db:
+      condition: service_healthy
+
 services:
   db:
     image: postgres:17-alpine
@@ -16,6 +60,29 @@ services:
       interval: 5s # check every 5 seconds
       timeout: 5s # wait 5 seconds for a response
       retries: 5 # retry 5 times before considering the container unhealthy
+
+  airflow-webserver:
+    <<: *airflow-common # our anchor
+    command: webserver # Provides the airflow web interface
+    ports:
+      - "8000:8080"
+    restart: unless-stopped
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler # Schedules and coordinates tasks
+    restart: unless-stopped
+
+  spark:
+    build:
+      context: .
+      dockerfile: infrastructure/spark/Dockerfile
+    container_name: sales_ml_spark
+    working_dir: /opt/project
+    volumes:
+      - .:/opt/project
+    environment:
+      PYSPARK_PYTHON: python3
+      PYSPARK_DRIVER_PYTHON: python3
 
 volumes:
   postgres_data:
