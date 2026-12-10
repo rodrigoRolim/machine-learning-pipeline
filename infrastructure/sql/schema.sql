@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS customers (
     customer_id VARCHAR(36) PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
-    email VARCHAR(255) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL,
     country CHAR(2) NOT NULL,
     registration_date DATE NOT NULL
 );
