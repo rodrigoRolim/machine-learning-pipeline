@@ -5,3 +5,5 @@ node_modules/
 .next/
 dist/
 *.pyc
+logs/
+dags/__pycache__/
